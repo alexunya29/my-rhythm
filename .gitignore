@@ -1,0 +1,17 @@
+# Private state and downloaded user backups (all directories)
+state.json
+state.*.json
+my-rhythm-*.json
+my-rythm-*.json
+*-before-import*.json
+*-before-restore*.json
+*backup*.json
+*recovery*.json
+backups/
+backup/
+user-data/
+private-data/
+node_modules/
+.DS_Store
+*.log
+*.zip

@@ -1,0 +1,6 @@
+#!/bin/sh
+# Reject private snapshots even if staged with git add --force.
+if git diff --cached --name-only --diff-filter=ACMR | grep -Ei '(^|/)(state(\.[^/]*)?\.json|my-r[hy]ythm-[^/]*\.json|[^/]*(backup|recovery|before-import|before-restore)[^/]*\.json)$|(^|/)(backups?|user-data|private-data)/' >/dev/null; then
+  echo 'Commit blocked: private application state or backup is staged. Unstage it before committing.' >&2
+  exit 1
+fi

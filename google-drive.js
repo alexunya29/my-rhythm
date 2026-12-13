@@ -25,7 +25,7 @@
     const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(canonical(value))));
     return Array.from(new Uint8Array(bytes), x => x.toString(16).padStart(2, '0')).join('');
   }
-  const baseKey = () => `my-rhythm-drive-base:${ready().environment}:${fileId}`;
+  const baseKey = () => `my-rhythm-drive-base:shared:${fileId}`;
   function mark(value) { baseline = value; localStorage.setItem(baseKey(), value); }
   async function request(url, options = {}) {
     if (!token || Date.now() >= expires) { token = ''; throw new Error('Требуется повторное подключение Google Drive'); }
@@ -47,33 +47,34 @@
     const body = `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(metadata)}\r\n--${boundary}\r\nContent-Type: ${metadata.mimeType || 'application/json'}\r\n\r\n${typeof content === 'string' ? content : JSON.stringify(content)}\r\n--${boundary}--`;
     return (await request(`${UPLOAD}?uploadType=multipart`, { method: 'POST', headers: { 'Content-Type': `multipart/related; boundary=${boundary}` }, body })).json();
   }
-  function envelope(state) { return { format: 'my-rhythm', schemaVersion: 1, environment: ready().environment, state }; }
+  function envelope(state) { return { format: 'my-rhythm', schemaVersion: 1, state }; }
   async function discover() {
-    const env = ready().environment;
-    const tag = `appProperties has { key='rhythmEnvironment' and value='${env}' }`;
     let root = await list("trashed=false and 'root' in parents and mimeType='application/vnd.google-apps.folder' and name='My Rhythm'");
     if (!root) root = await createFile({ name: 'My Rhythm', parents: ['root'], mimeType: 'application/vnd.google-apps.folder' });
-    if (!await list(`trashed=false and name='README.txt' and '${root.id}' in parents`)) {
-      await createFile({ name: 'README.txt', parents: [root.id], mimeType: 'text/plain' },
-        'My Rhythm — резервные копии / application backups\n\nRU: Данные планировщика My Rhythm. Подпапки develop и production изолируют среды. state.json содержит полное состояние: задачи, покупки, идеи, цели, даты и настройки. Ручное изменение или удаление файла может нарушить синхронизацию. Используйте экспорт/импорт приложения. Не публикуйте личные данные.\n\nEN: My Rhythm planner data. The develop and production subfolders isolate environments. state.json contains the complete state: tasks, purchases, ideas, goals, dates and settings. Manual editing or deletion may disrupt synchronization. Use the app export/import tools. Do not share private data.\n');
+    const readmeText = 'My Rhythm — резервные копии / application backups\n\nRU: state.json внутри этой папки содержит полное состояние планировщика: задачи, покупки, идеи, цели, даты и настройки. Облачная копия единая для всех версий приложения. Не изменяйте и не удаляйте файл вручную: это может нарушить синхронизацию. Используйте экспорт/импорт приложения. Не публикуйте личные данные в GitHub.\n\nEN: state.json in this folder contains the complete planner state: tasks, purchases, ideas, goals, dates and settings. All app versions share this cloud copy. Manual editing or deletion may disrupt synchronization. Use app export/import tools. Never publish private data to GitHub.\n';
+    const readme = await list(`trashed=false and name='README.txt' and '${root.id}' in parents`);
+    if (!readme) await createFile({ name: 'README.txt', parents: [root.id], mimeType: 'text/plain' }, readmeText);
+    else {
+      const current = await request(`${API}/${encodeURIComponent(readme.id)}?alt=media`);
+      const etag = current.headers.get('ETag');
+      if (await current.text() !== readmeText && etag) await request(`${UPLOAD}/${encodeURIComponent(readme.id)}?uploadType=media`, { method: 'PATCH', headers: { 'Content-Type': 'text/plain; charset=UTF-8', 'If-Match': etag }, body: readmeText });
     }
-    let folder = await list(`trashed=false and '${root.id}' in parents and mimeType='application/vnd.google-apps.folder' and name='${env}'`);
-    if (!folder) folder = await createFile({ name: env, parents: [root.id], mimeType: 'application/vnd.google-apps.folder', appProperties: { rhythmEnvironment: env } });
-    let file = await list(`trashed=false and name='state.json' and '${folder.id}' in parents`);
-    if (!file) {
-      const legacy = await list(`trashed=false and name='state.json' and '${root.id}' in parents and ${tag}`);
-      if (legacy) {
-        const content = await (await request(`${API}/${encodeURIComponent(legacy.id)}?alt=media`)).json();
-        if (content.environment !== env || content.format !== 'my-rhythm') throw new Error('Несовместимый старый файл Drive');
-        await request(`${API}/${encodeURIComponent(legacy.id)}?addParents=${folder.id}&removeParents=${root.id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: '{}' });
-        file = legacy;
-      }
+    let file = await list(`trashed=false and name='state.json' and '${root.id}' in parents`);
+    const legacyFolder = await list(`trashed=false and '${root.id}' in parents and mimeType='application/vnd.google-apps.folder' and name='develop'`);
+    const legacy = legacyFolder && await list(`trashed=false and name='state.json' and '${legacyFolder.id}' in parents`);
+    if (file && legacy) throw new Error('В My Rhythm и develop найдены две копии state.json. Перенос остановлен без перезаписи; сохраните и согласуйте обе копии.');
+    if (!file && legacy) {
+      const content = await (await request(`${API}/${encodeURIComponent(legacy.id)}?alt=media`)).json();
+      if (content.format !== 'my-rhythm' || content.schemaVersion !== 1 || !content.state) throw new Error('Несовместимый старый файл Drive');
+      // Move the existing ID, preserving content and revisions. Never delete or recreate it.
+      await request(`${API}/${encodeURIComponent(legacy.id)}?addParents=${root.id}&removeParents=${legacyFolder.id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+      file = legacy;
     }
     let created = false;
     if (!file) {
       if (!await ready().flush()) throw new Error('Локальные данные не сохранены');
       const state = ready().read();
-      file = await createFile({ name: 'state.json', mimeType: 'application/json', parents: [folder.id], appProperties: { rhythmEnvironment: env } }, envelope(state));
+      file = await createFile({ name: 'state.json', mimeType: 'application/json', parents: [root.id] }, envelope(state));
       fileId = file.id; mark(await hash(state)); created = true;
     }
     fileId = file.id;
@@ -87,7 +88,7 @@
     const session = generation;
     try {
       if (!navigator.locks) throw new Error('Для безопасной синхронизации нужен браузер с Web Locks (Chrome/Edge).');
-      await navigator.locks.request(`my-rhythm-drive:${ready().environment}`, async () => {
+      await navigator.locks.request('my-rhythm-drive:shared', async () => {
         if (session !== generation) return;
         if (!await ready().flush()) throw new Error('Не удалось сохранить локальные изменения');
         if (!fileId && await discover()) { status('Папка и облачная копия созданы'); return; }
@@ -95,7 +96,7 @@
         const response = await request(`${API}/${encodeURIComponent(fileId)}?alt=media`);
         const etag = response.headers.get('ETag');
         const remote = await response.json();
-        if (remote.format !== 'my-rhythm' || remote.schemaVersion !== 1 || remote.environment !== ready().environment || !remote.state) throw new Error('Несовместимый облачный файл');
+        if (remote.format !== 'my-rhythm' || remote.schemaVersion !== 1 || !remote.state) throw new Error('Несовместимый облачный файл');
         const remoteHash = await hash(remote.state);
         if (session !== generation) return;
         if (localHash === remoteHash) { mark(localHash); status('Данные синхронизированы'); return; }

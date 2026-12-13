@@ -1,4 +1,4 @@
-const VERSION = '2026-12-13.4';
+const VERSION = '2026-12-13.5';
 const ENV = new URL(self.location.href).searchParams.get('environment');
 if (!['develop', 'production'].includes(ENV)) throw new Error('Invalid deployment environment');
 const PREFIX = `my-rhythm:${self.registration.scope}:${ENV}:`;
