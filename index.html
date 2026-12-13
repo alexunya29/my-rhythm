@@ -1,0 +1,542 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f7f9">
+  <meta name="description" content="Личный планировщик времени, задач, учёбы, блога и отдыха">
+  <title>Мой ритм</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="assets/logo/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="assets/logo/apple-touch-icon.png">
+  <link rel="stylesheet" href="assets/vendor/puppertino.css">
+  <link rel="stylesheet" href="assets/vendor/fontawesome.css">
+  <link rel="stylesheet" href="styles.css?v=20261206">
+  <link rel="stylesheet" href="puppertino.css?v=20261206">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true"><img src="assets/logo/symbol.png" alt="" width="38" height="38"></div>
+        <div>
+          <strong>Мой ритм</strong>
+          <span>планы в реальном времени</span>
+        </div>
+      </div>
+
+      <nav class="nav" aria-label="Основная навигация">
+        <button class="nav-item active" data-view="today"><span>◉</span>Сегодня</button>
+        <button class="nav-item" data-view="week"><span>▦</span>Неделя</button>
+        <button class="nav-item" data-view="tasks"><span>✓</span>Все задачи</button>
+        <button class="nav-item" data-view="shopping"><span>♡</span>Покупки</button>
+        <button class="nav-item" data-view="dates"><span>▣</span>Даты</button>
+        <button class="nav-item" data-view="ideas"><span>✦</span>Идеи</button>
+        <button class="nav-item" data-view="systems"><span>◫</span>Системы</button>
+        <button class="nav-item" data-view="goals"><span>◇</span>Цели и проекты</button>
+        <button class="nav-item" data-view="setup"><span>◌</span>Мой ритм</button>
+        <button class="nav-item" data-view="guide"><span>?</span>Инструкция</button>
+      </nav>
+
+      <div class="sidebar-bottom">
+        <p id="appDescription" style="font-size:12px">Мой ритм — личный планировщик задач и времени с локальным хранением и необязательной синхронизацией Google Drive.</p>
+        <p style="font-size:12px"><a id="privacyLink" href="privacy.html?lang=ru" target="_blank" rel="noopener">Конфиденциальность</a> · <a id="termsLink" href="terms.html?lang=ru" target="_blank" rel="noopener">Условия использования</a></p>
+        <label class="language-picker"><span>Язык</span><select id="languageSelect" aria-label="Выбор языка"><option value="ru">Русский</option><option value="uk">Українська</option><option value="en">English</option></select></label>
+        <div class="mini-rule">
+          <span class="mini-rule-dot"></span>
+          <p><strong>Правило недели</strong><br>Планируем до 70% доступного времени.</p>
+        </div>
+        <button class="ghost-button install-button" id="installButton" hidden>Установить на Mac</button>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <button class="icon-button menu-button" id="menuButton" aria-label="Открыть меню">☰</button>
+        <div>
+          <p class="eyebrow" id="dateEyebrow"></p>
+          <h1 id="pageTitle">Сегодня</h1>
+        </div>
+        <div class="top-actions">
+          <button class="quiet-button" id="quickPlanButton">Собрать день</button>
+          <button class="primary-button" id="addTaskButton"><span>+</span> Новая задача</button>
+        </div>
+      </header>
+
+      <section class="view active" id="todayView">
+        <div class="welcome-card">
+          <div>
+            <p class="eyebrow">Главный фокус</p>
+            <h2 id="welcomeTitle">Спокойный день с понятным приоритетом</h2>
+            <p id="welcomeText">Выберите одно главное дело, добавьте несколько посильных шагов и оставьте запас для жизни.</p>
+          </div>
+          <div class="capacity-ring" id="capacityRing" aria-label="Заполнение дня">
+            <div><strong id="capacityPercent">0%</strong><span>занято</span></div>
+          </div>
+        </div>
+
+        <div class="stats-grid">
+          <article class="stat-card">
+            <span class="stat-icon coral">✓</span>
+            <div><strong id="doneStat">0</strong><span>выполнено сегодня</span></div>
+          </article>
+          <article class="stat-card">
+            <span class="stat-icon sage">◷</span>
+            <div><strong id="plannedStat">0 ч</strong><span>запланировано</span></div>
+          </article>
+          <article class="stat-card">
+            <span class="stat-icon lavender">○</span>
+            <div><strong id="bufferStat">30%</strong><span>запас дня</span></div>
+          </article>
+          <article class="stat-card">
+            <span class="stat-icon sand">↗</span>
+            <div><strong id="weekStat">0 ч</strong><span>на важное за неделю</span></div>
+          </article>
+        </div>
+
+        <div class="content-grid">
+          <section class="panel today-panel">
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow">План без перегруза</p>
+                <h2>Задачи на сегодня</h2>
+              </div>
+              <div class="segmented" id="planMode">
+                <button class="active" data-mode="balanced">Баланс</button>
+                <button data-mode="threeTwo">3 + 2</button>
+                <button data-mode="oneThreeFive">1 + 3 + 5</button>
+              </div>
+            </div>
+            <div class="mode-explainer" id="modeExplainer"></div>
+            <div class="task-list" id="todayTaskList"></div>
+          </section>
+
+          <aside class="panel side-panel">
+            <div class="panel-heading compact">
+              <div>
+                <p class="eyebrow">Ваши сферы</p>
+                <h2>Баланс недели</h2>
+              </div>
+            </div>
+            <div class="areas-list" id="areasList"></div>
+            <div class="insight-card" id="insightCard">
+              <span>✦</span>
+              <div><strong>Наблюдение</strong><p id="insightText">Сначала укажите свой рабочий график. Тогда приложение сможет оценивать нагрузку честно.</p></div>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <section class="view" id="weekView">
+        <div class="week-toolbar panel">
+          <div>
+            <p class="eyebrow">Гибкий календарь</p>
+            <h2 id="weekRange">Эта неделя</h2>
+          </div>
+          <div class="week-actions">
+            <button class="quiet-button" id="clearWeekButton">Очистить план</button>
+          </div>
+        </div>
+        <div class="week-summary" id="weekSummary"></div>
+        <div class="week-board" id="weekBoard"></div>
+        <div class="panel week-note">
+          <span>◌</span>
+          <p><strong>В расписании специально остаются пустые окна.</strong> Они нужны для дороги, переключения, отдыха и непредвиденных дел.</p>
+        </div>
+      </section>
+
+      <section class="view" id="tasksView">
+        <div class="panel toolbar-panel">
+          <label class="search-field"><span>⌕</span><input id="taskSearch" type="search" placeholder="Найти задачу"></label>
+          <select id="areaFilter" aria-label="Фильтр по сфере"><option value="all">Все сферы</option></select>
+          <select id="statusFilter" aria-label="Фильтр по статусу">
+            <option value="active">Активные</option>
+            <option value="done">Выполненные</option>
+            <option value="all">Все задачи</option>
+          </select>
+          <select id="gtdFilter" aria-label="Фильтр по статусу Дэвида Аллена">
+            <option value="all">Все GTD</option>
+            <option value="inbox">Входящие</option>
+            <option value="next">Следующие действия</option>
+            <option value="waiting">Ожидаю</option>
+            <option value="someday">Когда-нибудь</option>
+          </select>
+        </div>
+        <div class="tasks-layout">
+          <section class="panel">
+            <div class="panel-heading">
+              <div><p class="eyebrow">Общий список</p><h2>Входящие и следующие шаги</h2></div>
+              <span class="count-badge" id="taskCount">0</span>
+            </div>
+            <div class="task-list detailed" id="allTaskList"></div>
+          </section>
+          <aside class="panel formula-panel">
+            <p class="eyebrow">Формула задачи</p>
+            <h2>Задачу легче сделать, когда ясно:</h2>
+            <ol>
+              <li><span>1</span><div><strong>Что сделать</strong><p>Конкретный шаг, который начинается с глагола.</p></div></li>
+              <li><span>2</span><div><strong>Зачем</strong><p>Связь с целью или понятный результат.</p></div></li>
+              <li><span>3</span><div><strong>Сколько времени</strong><p>Реалистичная длительность без смешения масштабов.</p></div></li>
+              <li><span>4</span><div><strong>Когда закончить</strong><p>Срок или выбранное окно в календаре.</p></div></li>
+            </ol>
+          </aside>
+        </div>
+      </section>
+
+      <section class="view" id="shoppingView">
+        <div class="quick-list-heading">
+          <div><p class="eyebrow">Хочу, заказано, куплено</p><p>Отдельный список желаний без сроков, энергии и планирования времени.</p></div>
+        </div>
+        <div class="quick-stats" id="purchaseStats"></div>
+        <div class="quick-toolbar panel">
+          <div class="segmented" id="purchaseStatusFilter">
+            <button class="active" data-purchase-filter="all">Все</button>
+            <button data-purchase-filter="wanted">Хочу</button>
+            <button data-purchase-filter="ordered">Заказано</button>
+            <button data-purchase-filter="bought">Куплено</button>
+          </div>
+          <div class="purchase-category-tools">
+            <select id="purchaseCategoryFilter" aria-label="Категория покупок"><option value="all">Все категории</option></select>
+            <button class="quiet-button compact-button" type="button" id="managePurchaseCategoriesButton">Категории</button>
+          </div>
+        </div>
+        <div class="quick-card-grid" id="purchaseGrid"></div>
+      </section>
+
+      <section class="view" id="ideasView">
+        <div class="quick-list-heading">
+  <div><p class="eyebrow">Записать и не потерять</p><p>Сохраняйте идеи и мысли, к которым захочется вернуться.</p></div>
+        </div>
+        <div class="quick-toolbar panel">
+          <div class="segmented" id="ideaStatusFilter">
+            <button class="active" data-idea-filter="active">Актуальные</button>
+            <button data-idea-filter="used">Использованные</button>
+            <button data-idea-filter="all">Все</button>
+          </div>
+          <select id="ideaAreaFilter" aria-label="Сфера идеи"><option value="all">Все сферы</option></select>
+        </div>
+        <div class="quick-card-grid" id="ideaGrid"></div>
+      </section>
+
+      <section class="view" id="datesView">
+        <div class="dates-intro">
+          <div><p class="eyebrow">Важные даты</p><p>Праздники, дни рождения, годовщины и другие важные события.</p></div>
+        </div>
+        <div class="dates-toolbar panel">
+          <div class="segmented" id="dateCategoryFilter"><button data-date-filter="all" class="active">Все</button><button data-date-filter="holiday">Праздники</button><button data-date-filter="birthday">Дни рождения</button><button data-date-filter="anniversary">Годовщины</button><button data-date-filter="other">Другое</button></div>
+          <div class="segmented" id="dateViewToggle"><button data-date-view="month" class="active">Месяц</button><button data-date-view="year">Год</button></div>
+        </div>
+        <div id="datesWorkspace"></div>
+      </section>
+
+      <section class="view" id="systemsView">
+        <div class="systems-heading">
+          <div>
+            <p class="eyebrow">Формула списка дел</p>
+            <p>Выберите подходящий способ работы со своими задачами. Одну и ту же задачу не нужно переписывать: меняется только способ просмотра. Ненужные системы можно скрыть.</p>
+          </div>
+        </div>
+        <div class="systems-tabs" id="systemsTabs"></div>
+        <section class="system-workspace" id="systemWorkspace"></section>
+      </section>
+
+      <section class="view" id="guideView">
+        <div class="guide-hero panel">
+          <div><p class="eyebrow">Спокойное начало</p><h2>Как пользоваться «Моим ритмом»</h2><p>Не нужно осваивать всё сразу. Сначала настройте основу, затем выберите одну систему на неделю и только после этого добавляйте другие способы планирования.</p></div>
+          <button class="primary-button" id="guideSystemsButton">Выбрать мои системы</button>
+        </div>
+        <div class="guide-steps">
+          <article class="guide-step"><span>1</span><div><h3>Настройте сферы</h3><p>Оставьте крупные части жизни: работа, обучение, покупки, отдых. Внутри создайте направления, например отдельные курсы.</p></div></article>
+          <article class="guide-step"><span>2</span><div><h3>Выгрузите все дела</h3><p>Запишите всё, что держите в голове, во «Все задачи». Пока не распределяйте и не пытайтесь сделать всё сразу.</p></div></article>
+          <article class="guide-step"><span>3</span><div><h3>Уточните каждую задачу</h3><p>Укажите конкретное действие, сферу, направление, длительность и срок. Для события добавьте дату, время начала и напоминание.</p></div></article>
+          <article class="guide-step"><span>4</span><div><h3>Выберите одну систему</h3><p>Начните с той, которая решает вашу нынешнюю проблему. Остальные можно скрыть в настройках и вернуть позже.</p></div></article>
+          <article class="guide-step"><span>5</span><div><h3>Соберите неделю</h3><p>Сначала поставьте обязательные дела и отдых. Затем распределите важные задачи, оставив не меньше 30% времени свободным.</p></div></article>
+          <article class="guide-step"><span>6</span><div><h3>Делайте короткий обзор</h3><p>Утром выберите главное дело. Вечером перенесите незавершённое. Раз в неделю удаляйте лишнее и проверяйте цели.</p></div></article>
+        </div>
+        <section class="panel chooser-panel">
+          <p class="eyebrow">Подбор под ситуацию</p><h2>Какую систему выбрать</h2>
+          <div class="chooser-grid">
+            <div><strong>В голове слишком много дел</strong><p>Начните с «Масштабного списка», затем разберите его по системе Дэвида Аллена.</p></div>
+            <div><strong>Трудно начать вовремя</strong><p>Используйте «Начало и конец»: заранее поставьте точное окно работы.</p></div>
+            <div><strong>День постоянно перегружен</strong><p>Выберите «Три важных дела» или мягкий режим «Баланс».</p></div>
+            <div><strong>Нужен понятный объём на день</strong><p>Попробуйте «3 + 2» для спокойного дня или «1 + 3 + 5» для насыщенного.</p></div>
+            <div><strong>Неясно, что важнее</strong><p>Разложите дела по матрице Эйзенхауэра и запланируйте несрочное важное.</p></div>
+            <div><strong>Есть курсы и большие цели</strong><p>Используйте проектную систему, а этапы ведите на канбан-доске.</p></div>
+          </div>
+          <div class="guide-note"><strong>Главное правило:</strong> система должна уменьшать напряжение. Если она требует больше сил, чем экономит, скройте её и выберите более простую.</div>
+        </section>
+      </section>
+
+      <section class="view" id="goalsView">
+        <div class="goals-header">
+          <div><p class="eyebrow">От будущего к следующему шагу</p></div>
+        </div>
+        <div class="area-catalog" id="areaCatalog"></div>
+        <div class="goal-grid" id="goalGrid"></div>
+      </section>
+
+      <section class="view" id="setupView">
+        <div class="setup-layout">
+          <section class="setup-card panel">
+            <div class="progress-line"><span id="setupProgress"></span></div>
+            <p class="eyebrow" id="setupStepLabel">Шаг 1 из 5</p>
+            <h2 id="setupQuestion">Когда вы обычно работаете?</h2>
+            <p class="setup-help" id="setupHelp">Это нужно, чтобы приложение не предлагало учёбу и блог в уже занятое время.</p>
+            <div id="setupInput"></div>
+            <div class="setup-actions">
+              <button class="quiet-button" id="setupBackButton">Назад</button>
+              <button class="primary-button" id="setupNextButton">Дальше</button>
+            </div>
+          </section>
+          <aside class="panel setup-preview">
+            <p class="eyebrow">Что уже известно</p>
+            <h2>Ваши направления</h2>
+            <div class="known-facts" id="knownFacts"></div>
+            <p class="privacy-note">Данные сохраняются локально. Google Drive подключается по желанию.</p>
+            <section aria-label="Google Drive">
+              <h3>Google Drive</h3>
+              <button type="button" class="quiet-button" id="driveConnect">Подключить Google Drive</button>
+              <button type="button" class="quiet-button" id="driveSync" hidden>Синхронизировать</button>
+              <button type="button" class="quiet-button" id="driveDisconnect" hidden>Отключить аккаунт</button>
+              <p id="driveStatus" role="status">Не подключён</p>
+            </section>
+          </aside>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <dialog id="taskDialog" class="modal">
+    <form method="dialog" id="taskForm">
+      <div class="modal-heading">
+        <div><p class="eyebrow">Конкретный следующий шаг</p><h2 id="taskDialogTitle">Новая задача</h2></div>
+        <button class="icon-button" type="button" data-close-dialog="taskDialog" aria-label="Закрыть">×</button>
+      </div>
+      <input type="hidden" id="taskId">
+      <label class="field wide"><span id="taskTitleLabel">Что нужно сделать?</span><input id="taskTitle" required placeholder="Например: посмотреть урок 2 по ДРНК"></label>
+      <label class="field wide"><span id="taskWhyLabel">Зачем это нужно?</span><textarea id="taskWhy" rows="2" placeholder="Какой результат это приблизит"></textarea></label>
+      <section class="purchase-fields" id="purchaseFields" hidden>
+        <div class="purchase-fields-title"><div><strong>Карточка покупки</strong><span>Ссылка и цена необязательны</span></div><span>♡</span></div>
+        <div class="purchase-fields-grid">
+          <label class="field"><span>Ссылка, где купить</span><input id="taskPurchaseUrl" type="text" inputmode="url" placeholder="Магазин или страница товара"></label>
+          <label class="field"><span>Текущая цена</span><input id="taskPurchasePrice" type="number" min="0" step="0.01" placeholder="Например: 1500"></label>
+          <label class="field"><span>Валюта</span><select id="taskPurchaseCurrency"><option value="UAH">₴ гривна</option><option value="USD">$ доллар</option><option value="EUR">€ евро</option><option value="PLN">zł злотый</option></select></label>
+          <label class="field"><span>Дата добавления</span><input id="taskPurchaseCreatedAt" type="date" readonly></label>
+        </div>
+      </section>
+      <div class="task-form-columns">
+        <section class="task-form-group">
+          <h3>Параметры задачи</h3>
+          <label class="task-row"><span>Сфера</span><select id="taskArea"></select></label>
+          <label class="task-row"><span>Направление</span><select id="taskTopic"><option value="">Без направления</option></select></label>
+          <div class="gtd-field">
+            <label class="task-row"><span class="gtd-status-label">Статус Дэвида Аллена <button class="gtd-info-button" id="taskGtdInfo" type="button" aria-label="Что означают статусы GTD" aria-expanded="false">ⓘ</button></span><select id="taskGtdStatus"><option value="inbox">Входящие</option><option value="next">Следующие действия</option><option value="waiting">Ожидаю</option><option value="someday">Когда-нибудь</option></select></label>
+            <div class="gtd-help" id="taskGtdHelp" hidden>
+              <p><strong>Входящие</strong><span>Новые задачи, которые нужно разобрать.</span></p>
+              <p><strong>Следующие действия</strong><span>Конкретные шаги, которые можно делать.</span></p>
+              <p><strong>Ожидаю</strong><span>Ожидание события, даты, результата или условия.</span></p>
+              <p><strong>Когда-нибудь</strong><span>Идеи и задачи, которые пока не нужно делать.</span></p>
+            </div>
+            <div class="task-waiting-fields" id="taskWaitingFields" hidden>
+              <label class="task-row"><span>Чего ожидаю?</span><input id="taskWaitingFor" type="text" placeholder="Например: ответ, дата, результат"></label>
+              <label class="task-row"><span>Напомнить проверить</span><input id="taskWaitingReminder" type="date"></label>
+            </div>
+          </div>
+          <label class="task-row"><span>Энергия</span><select id="taskEnergy"><option value="low">Низкая</option><option value="medium" selected>Средняя</option><option value="high">Высокая</option></select></label>
+          <label class="task-row"><span>Размер</span><select id="taskSize"><option value="small">Маленькая</option><option value="medium" selected>Средняя</option><option value="large">Большая</option></select></label>
+          <label class="task-row"><span>Связать с целью</span><select id="taskGoal"><option value="">Без цели</option></select></label>
+          <div class="task-options">
+            <label><input id="taskImportant" type="checkbox"><span>Это важно для моей текущей цели</span></label>
+            <label><input id="taskUrgent" type="checkbox"><span>Это срочная задача</span></label>
+          </div>
+        </section>
+        <section class="task-form-group">
+          <h3>Планирование</h3>
+          <label class="task-row"><span>Запланировать на</span><input id="taskDate" type="date"></label>
+          <label class="task-row"><span>Начало</span><input id="taskStartTime" type="text" inputmode="numeric" autocomplete="off" placeholder="14:00" maxlength="5"></label>
+          <label class="task-row"><span>Длительность</span><select id="taskDuration"><option value="15">15 минут</option><option value="30">30 минут</option><option value="45">45 минут</option><option value="60">1 час</option><option value="90">1,5 часа</option><option value="120">2 часа</option><option value="180">3 часа</option><option value="240">4 часа</option><option value="360">6 часов</option><option value="480">8 часов</option><option value="custom">Своя длительность</option></select></label>
+          <label class="task-row"><span>Окончание</span><input id="taskEndTime" type="text" inputmode="numeric" autocomplete="off" placeholder="14:30" maxlength="5"></label>
+          <div class="task-row task-custom-duration" id="taskCustomDurationField" hidden><span>Своя длительность</span><span class="duration-custom"><input id="taskDurationHours" type="number" min="0" max="24" step="1" value="0" aria-label="Часы"><b>ч</b><input id="taskDurationMinutes" type="number" min="0" max="59" step="5" value="30" aria-label="Минуты"><b>мин</b></span></div>
+          <div class="task-planning-options">
+            <div class="task-setting-row"><label><input id="taskDeadlineEnabled" type="checkbox"><span>Выполнить задачу до</span></label><span class="deadline-date is-disabled" id="taskDeadlineField"><input id="taskDeadline" type="date" disabled aria-label="Выполнить задачу до"></span></div>
+            <div class="task-setting-row"><label><input id="taskRepeatEnabled" type="checkbox"><span>Повторять</span></label><select id="taskRepeat" disabled><option value="none">Не повторять</option><option value="daily">Каждый день</option><option value="weekdays">По будням</option><option value="weekly">Раз в неделю</option><option value="custom">Свои дни недели</option></select></div>
+            <fieldset class="repeat-days" id="taskRepeatDays" hidden><legend>Выберите дни повторения</legend><label><input type="checkbox" value="1">Пн</label><label><input type="checkbox" value="2">Вт</label><label><input type="checkbox" value="3">Ср</label><label><input type="checkbox" value="4">Чт</label><label><input type="checkbox" value="5">Пт</label><label><input type="checkbox" value="6">Сб</label><label><input type="checkbox" value="0">Вс</label></fieldset>
+            <div class="task-setting-row"><label><input id="taskReminderEnabled" type="checkbox"><span>Напомнить до начала</span></label><select id="taskReminderMinutes" disabled><option value="0">В момент начала</option><option value="5" selected>5 минут</option><option value="10">10 минут</option><option value="15">15 минут</option><option value="30">30 минут</option><option value="60">1 час</option></select></div>
+          </div>
+        </section>
+      </div>
+      <div class="modal-actions">
+        <button class="danger-link" type="button" id="deleteTaskButton" hidden>Удалить</button>
+        <span></span>
+        <button class="quiet-button" type="button" data-close-dialog="taskDialog">Отмена</button>
+        <button class="primary-button" id="taskSubmitButton" type="submit" value="default">Создать задачу</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="dateEventDialog" class="modal small-modal">
+    <form method="dialog" id="dateEventForm">
+      <div class="modal-heading"><div><p class="eyebrow">Важная дата</p><h2 id="dateEventDialogTitle">Добавить дату</h2></div><button class="icon-button" type="button" data-close-dialog="dateEventDialog" aria-label="Закрыть">×</button></div>
+      <input id="dateEventId" type="hidden">
+      <label class="field"><span>Название события</span><input id="dateEventTitle" required maxlength="100" placeholder="Например: день рождения мамы"></label>
+      <label class="field"><span>Категория</span><select id="dateEventCategory"><option value="holiday">Праздники</option><option value="birthday">Дни рождения</option><option value="anniversary">Годовщины</option><option value="other">Другое</option></select></label>
+      <div class="form-grid"><label class="field"><span>Дата</span><input id="dateEventDate" type="date" required></label><label class="check-field annual-check"><input id="dateEventAnnual" type="checkbox"><span>Ежегодно</span></label></div>
+      <label class="field"><span>Напоминание</span><select id="dateEventReminder"><option value="none">Не напоминать</option><option value="0">В день события</option><option value="1" selected>За 1 день</option><option value="3">За 3 дня</option><option value="7">За неделю</option></select></label>
+      <div class="date-preview" id="dateEventPreview"></div>
+      <label class="field"><span>Заметка (необязательно)</span><textarea id="dateEventNote" rows="3" placeholder="Например: подарок, план, место встречи"></textarea></label>
+      <div class="modal-actions"><button class="danger-link" type="button" id="deleteDateEventButton" hidden>Удалить</button><span></span><button class="quiet-button" type="button" data-close-dialog="dateEventDialog">Отмена</button><button class="primary-button" type="submit">Сохранить дату</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="holidaySettingsDialog" class="modal small-modal">
+    <form method="dialog" id="holidaySettingsForm">
+      <div class="modal-heading"><div><p class="eyebrow">Календарь стран</p><h2>Праздники стран</h2></div><button class="icon-button" type="button" data-close-dialog="holidaySettingsDialog" aria-label="Закрыть">×</button></div>
+      <label class="check-field"><input id="showPublicHolidays" type="checkbox"><span>Показывать государственные праздники</span></label>
+      <label class="field"><span>Поиск стран</span><input id="holidayCountrySearch" type="search" placeholder="Например: Испания"></label>
+      <div class="country-options" id="holidayCountryOptions"></div>
+      <label class="field"><span>Формат даты</span><select id="dateFormat"><option value="locale">Автоматически по локали</option><option value="DMY">DD.MM</option><option value="MDY">MM/DD</option></select></label>
+      <p class="modal-help">Праздники загружаются по выбранным странам и сохраняются локально для работы без сети.</p>
+      <div class="modal-actions"><span></span><button class="quiet-button" type="button" data-close-dialog="holidaySettingsDialog">Отмена</button><button class="primary-button" type="submit">Сохранить</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="dateIdeaDialog" class="modal small-modal">
+    <form method="dialog" id="dateIdeaForm"><div class="modal-heading"><h2>Новая идея</h2><button class="icon-button" type="button" data-close-dialog="dateIdeaDialog" aria-label="Закрыть">×</button></div><input id="dateIdeaEventId" type="hidden"><label class="field"><span>Идея</span><input id="dateIdeaTitle" required placeholder="Например: подарить маме кашемировый шарф"></label><div class="modal-actions"><span></span><button class="quiet-button" type="button" data-close-dialog="dateIdeaDialog">Отмена</button><button class="primary-button" type="submit">Сохранить</button></div></form>
+  </dialog>
+
+  <dialog id="purchaseDialog" class="modal">
+    <form method="dialog" id="purchaseForm">
+      <div class="modal-heading">
+        <div><p class="eyebrow">Быстрое добавление</p><h2 id="purchaseDialogTitle">Новая покупка</h2></div>
+        <button class="icon-button" type="button" data-close-dialog="purchaseDialog" aria-label="Закрыть">×</button>
+      </div>
+      <input type="hidden" id="purchaseId">
+      <label class="field"><span>Что хотите купить?</span><input id="purchaseTitle" required placeholder="Например: настольная лампа"></label>
+      <label class="field"><span>Зачем это нужно?</span><textarea id="purchaseWhy" rows="2" placeholder="Какую потребность решит покупка"></textarea></label>
+      <input id="purchaseCreatedAt" type="hidden">
+      <div class="purchase-form-columns">
+        <section class="purchase-form-group">
+          <h3>Параметры покупки</h3>
+          <label class="purchase-row"><span>Категория</span><select id="purchaseTopic"><option value="">Без категории</option></select></label>
+          <label class="purchase-row"><span>Ссылка, где купить</span><input id="purchaseUrl" type="text" inputmode="url" placeholder="Магазин или страница товара"></label>
+          <label class="purchase-row"><span>Статус</span><select id="purchaseStatus"><option value="wanted">Хочу</option><option value="ordered">Заказано</option><option value="bought">Куплено</option></select></label>
+          <label class="purchase-row"><span>Цена и валюта</span><span class="purchase-price-controls"><input id="purchasePrice" type="number" min="0" step="0.01" placeholder="Например: 1500"><select id="purchaseCurrency" aria-label="Валюта"><option value="UAH">₴ гривна</option><option value="USD">$ доллар</option><option value="EUR">€ евро</option><option value="PLN">zł злотый</option></select></span></label>
+          <label class="purchase-row"><span>Связать с датой</span><span><input id="purchaseDateSearch" type="search" list="dateEventOptions" placeholder="Не связано"><input id="purchaseDateEventId" type="hidden"><datalist id="dateEventOptions"></datalist></span></label>
+          <label class="field purchase-note"><span>Заметка (необязательно)</span><textarea id="purchaseNote" rows="3" placeholder="Размер, цвет или почему выбрали этот вариант"></textarea></label>
+        </section>
+        <section class="purchase-form-group">
+          <h3>Планирование</h3>
+          <label class="purchase-row purchase-plan-row"><span>Запланировать на</span><input id="purchasePlannedDate" type="date"></label>
+          <div class="purchase-setting-row"><label><input id="purchaseDeadlineEnabled" type="checkbox"><span>Дедлайн покупки</span></label><input id="purchaseDeadline" type="date" disabled></div>
+          <div class="purchase-setting-row"><label><input id="purchaseReminderEnabled" type="checkbox"><span>Напомнить</span></label><select id="purchaseReminder" disabled><option value="0">В день покупки</option><option value="1">За 1 день</option><option value="3">За 3 дня</option><option value="7">За 1 неделю</option></select></div>
+          <div class="purchase-setting-row"><label><input id="purchaseRepeatEnabled" type="checkbox"><span>Повторять</span></label><select id="purchaseRepeat" disabled><option value="none">Не повторять</option><option value="daily">Каждый день</option><option value="weekly">Раз в неделю</option><option value="monthly">Раз в месяц</option></select></div>
+          <div class="purchase-budget">
+            <h4>Бюджет</h4>
+            <label class="purchase-row purchase-plan-row"><span>Лимит / бюджет</span><input id="purchaseBudget" type="number" min="0" step="0.01" placeholder="Например: 2000"></label>
+            <label class="purchase-row purchase-plan-row"><span>Фактическая цена</span><input id="purchaseActualPrice" type="number" min="0" step="0.01" placeholder="После покупки"></label>
+          </div>
+        </section>
+      </div>
+      <div class="modal-actions"><button class="danger-link" type="button" id="deletePurchaseButton" hidden>Удалить</button><span></span><button class="quiet-button" type="button" data-close-dialog="purchaseDialog">Отмена</button><button class="primary-button" type="submit" value="default">Сохранить покупку</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="purchaseCategoriesDialog" class="modal small-modal">
+    <form method="dialog" id="purchaseCategoriesForm">
+      <div class="modal-heading">
+        <div><p class="eyebrow">Свой порядок</p><h2>Категории покупок</h2><p class="modal-help">Добавляйте свои категории и меняйте названия. Категорию с сохранёнными покупками сначала нужно освободить.</p></div>
+        <button class="icon-button" type="button" data-close-dialog="purchaseCategoriesDialog" aria-label="Закрыть">×</button>
+      </div>
+      <div class="purchase-category-editor" id="purchaseCategoryEditorList"></div>
+      <button class="add-inline" type="button" id="addPurchaseCategoryButton">+ Добавить категорию</button>
+      <div class="modal-actions"><span></span><span></span><button class="quiet-button" type="button" data-close-dialog="purchaseCategoriesDialog">Отмена</button><button class="primary-button" type="submit" value="default">Сохранить</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="ideaDialog" class="modal small-modal">
+    <form method="dialog" id="ideaForm">
+      <div class="modal-heading">
+        <div><p class="eyebrow">Поймать мысль</p><h2 id="ideaDialogTitle">Новая идея</h2><p class="modal-help">Запишите идею сейчас, а разберёте её тогда, когда будет время.</p></div>
+        <button class="icon-button" type="button" data-close-dialog="ideaDialog" aria-label="Закрыть">×</button>
+      </div>
+      <input type="hidden" id="ideaId">
+      <label class="field"><span>Идея</span><input id="ideaTitle" required placeholder="Например: серия постов о первых консультациях"></label>
+      <label class="field"><span>Сфера</span><select id="ideaArea"></select></label>
+      <label class="field"><span>Заметка (необязательно)</span><textarea id="ideaNote" rows="4" placeholder="Несколько слов, чтобы позже вспомнить мысль"></textarea></label>
+      <label class="check-field"><input id="ideaUsed" type="checkbox"><span>Идея уже использована</span></label>
+      <div class="idea-created-row">Дата добавления: <strong id="ideaCreatedAtLabel"></strong></div>
+      <div class="modal-actions"><button class="danger-link" type="button" id="deleteIdeaButton" hidden>Удалить</button><span></span><button class="quiet-button" type="button" data-close-dialog="ideaDialog">Отмена</button><button class="primary-button" type="submit" value="default">Сохранить</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="goalDialog" class="modal small-modal">
+    <form method="dialog" id="goalForm">
+      <div class="modal-heading">
+        <div><p class="eyebrow">Результат с датой</p><h2 id="goalDialogTitle">Новая цель</h2></div>
+        <button class="icon-button" type="button" data-close-dialog="goalDialog" aria-label="Закрыть">×</button>
+      </div>
+      <input type="hidden" id="goalId">
+      <label class="field wide"><span>Цель</span><input id="goalTitle" required placeholder="Какой результат вы хотите получить"></label>
+      <label class="field wide"><span>Сфера</span><select id="goalArea"></select></label>
+      <label class="field wide"><span>Направление</span><select id="goalTopic"><option value="">Без направления</option></select></label>
+      <label class="field wide"><span>Срок</span><input id="goalDate" type="date"></label>
+      <div class="modal-actions"><button class="danger-link" type="button" id="deleteGoalButton" hidden>Удалить</button><span></span><button class="quiet-button" type="button" data-close-dialog="goalDialog">Отмена</button><button class="primary-button" type="submit" value="default">Сохранить</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="areasDialog" class="modal areas-modal">
+    <form method="dialog" id="areasForm">
+      <div class="modal-heading">
+        <div><p class="eyebrow">Ваша система</p><h2>Сферы и направления</h2><p class="modal-help">Сфера это большая часть жизни. Направление это курс, проект или отдельный список внутри неё.</p></div>
+        <button class="icon-button" type="button" data-close-dialog="areasDialog" aria-label="Закрыть">×</button>
+      </div>
+      <div class="area-manager-notice" id="areaManagerNotice" hidden></div>
+      <div class="area-editor-list" id="areaEditorList"></div>
+      <button class="add-inline" type="button" id="addAreaButton">+ Добавить сферу</button>
+      <div class="modal-actions"><span></span><span></span><button class="quiet-button" type="button" data-close-dialog="areasDialog">Отмена</button><button class="primary-button" type="submit" value="default">Сохранить изменения</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="areaDeleteDialog" class="modal small-modal">
+    <form method="dialog" id="areaDeleteForm">
+      <div class="modal-heading">
+        <div><p class="eyebrow">Без потери данных</p><h2 id="areaDeleteTitle">Удалить сферу</h2><p class="modal-help" id="areaDeleteSummary"></p></div>
+        <button class="icon-button" type="button" data-close-dialog="areaDeleteDialog" aria-label="Закрыть">×</button>
+      </div>
+      <input type="hidden" id="areaDeleteId">
+      <label class="field"><span>Куда перенести содержимое?</span><select id="areaDeleteTarget" required></select></label>
+      <p class="safe-delete-note">Задачи, цели, идеи и направления сохранятся. Изменится только их сфера.</p>
+      <div class="modal-actions"><span></span><span></span><button class="quiet-button" type="button" data-close-dialog="areaDeleteDialog">Отмена</button><button class="primary-button" type="submit">Перенести и удалить</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="systemsDialog" class="modal small-modal">
+    <form method="dialog" id="systemsForm">
+      <div class="modal-heading">
+        <div><p class="eyebrow">Только нужное</p><h2>Мои системы</h2><p class="modal-help">Снимите отметку с систем, которыми пока не хотите пользоваться. Их данные не удаляются, и их можно вернуть в любой момент.</p></div>
+        <button class="icon-button" type="button" data-close-dialog="systemsDialog" aria-label="Закрыть">×</button>
+      </div>
+      <div class="systems-choice-list" id="systemsChoiceList"></div>
+      <div class="modal-actions"><span></span><span></span><button class="quiet-button" type="button" data-close-dialog="systemsDialog">Отмена</button><button class="primary-button" type="submit" value="default">Сохранить выбор</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="systemDetailsDialog" class="modal system-details-modal">
+    <form method="dialog">
+      <div class="modal-heading">
+        <div><p class="eyebrow" id="systemDetailsEyebrow"></p><h2 id="systemDetailsTitle"></h2></div>
+        <button class="icon-button" type="button" data-close-dialog="systemDetailsDialog" aria-label="Закрыть">×</button>
+      </div>
+      <div id="systemDetailsContent"></div>
+      <div class="modal-actions"><span></span><span></span><span></span><button class="primary-button" type="button" data-close-dialog="systemDetailsDialog">Понятно</button></div>
+    </form>
+  </dialog>
+
+  <div class="toast" id="toast" role="status"></div>
+  <script src="pwa.js?v=20261213" data-storage-environment="develop"></script>
+  <script src="legal-links.js"></script>
+  <script src="google-drive.js?v=20261213"></script>
+  <script src="storage.js?v=20261213"></script>
+  <script src="app.js?v=20261213" data-storage-environment="develop"></script>
+</body>
+</html>
