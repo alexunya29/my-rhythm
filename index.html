@@ -299,6 +299,10 @@
               <button type="button" class="quiet-button" id="driveSync" hidden>Синхронизировать</button>
               <button type="button" class="quiet-button" id="driveDisconnect" hidden>Отключить аккаунт</button>
               <p id="driveStatus" role="status">Не подключён</p>
+              <button type="button" class="quiet-button" id="backupExport">Экспорт данных</button>
+              <button type="button" class="quiet-button" id="backupImport">Импорт данных</button>
+              <input type="file" id="backupFile" accept=".json,application/json" hidden>
+              <p id="backupStatus" role="status"></p>
             </section>
           </aside>
         </div>
@@ -536,6 +540,7 @@
   <script src="pwa.js?v=20261213" data-storage-environment="develop"></script>
   <script src="legal-links.js"></script>
   <script src="google-drive.js?v=20261213"></script>
+  <script src="backup.js"></script>
   <script src="storage.js?v=20261213"></script>
   <script src="app.js?v=20261213" data-storage-environment="develop"></script>
 </body>

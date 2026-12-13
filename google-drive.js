@@ -8,6 +8,12 @@
   const $ = id => document.getElementById(id);
   let token = '', expires = 0, fileId = '', baseline = '', busy = false, client, timer, generation = 0;
   let gisPromise;
+  let importPaused = false;
+  window.rhythmDrive = { pauseForImport: async () => {
+    importPaused = true;
+    while (busy) await new Promise(resolve => setTimeout(resolve, 50));
+    status('Импорт: автосинхронизация приостановлена. Переподключите Drive для согласования.');
+  } };
   const status = text => { $('driveStatus').textContent = text; };
   const ready = () => { if (!window.rhythmData) throw new Error('Локальное хранилище ещё не готово'); return window.rhythmData; };
   function canonical(value) {
@@ -38,16 +44,31 @@
   async function createFile(metadata, content) {
     if (content === undefined) return (await request(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(metadata) })).json();
     const boundary = `rhythm_${crypto.randomUUID()}`;
-    const body = `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(metadata)}\r\n--${boundary}\r\nContent-Type: application/json\r\n\r\n${JSON.stringify(content)}\r\n--${boundary}--`;
+    const body = `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(metadata)}\r\n--${boundary}\r\nContent-Type: ${metadata.mimeType || 'application/json'}\r\n\r\n${typeof content === 'string' ? content : JSON.stringify(content)}\r\n--${boundary}--`;
     return (await request(`${UPLOAD}?uploadType=multipart`, { method: 'POST', headers: { 'Content-Type': `multipart/related; boundary=${boundary}` }, body })).json();
   }
   function envelope(state) { return { format: 'my-rhythm', schemaVersion: 1, environment: ready().environment, state }; }
   async function discover() {
     const env = ready().environment;
     const tag = `appProperties has { key='rhythmEnvironment' and value='${env}' }`;
-    let folder = await list(`trashed=false and mimeType='application/vnd.google-apps.folder' and name='My Rhythm' and ${tag}`);
-    if (!folder) folder = await createFile({ name: 'My Rhythm', mimeType: 'application/vnd.google-apps.folder', appProperties: { rhythmEnvironment: env } });
-    let file = await list(`trashed=false and name='state.json' and '${folder.id}' in parents and ${tag}`);
+    let root = await list("trashed=false and 'root' in parents and mimeType='application/vnd.google-apps.folder' and name='My Rhythm'");
+    if (!root) root = await createFile({ name: 'My Rhythm', parents: ['root'], mimeType: 'application/vnd.google-apps.folder' });
+    if (!await list(`trashed=false and name='README.txt' and '${root.id}' in parents`)) {
+      await createFile({ name: 'README.txt', parents: [root.id], mimeType: 'text/plain' },
+        'My Rhythm — резервные копии / application backups\n\nRU: Данные планировщика My Rhythm. Подпапки develop и production изолируют среды. state.json содержит полное состояние: задачи, покупки, идеи, цели, даты и настройки. Ручное изменение или удаление файла может нарушить синхронизацию. Используйте экспорт/импорт приложения. Не публикуйте личные данные.\n\nEN: My Rhythm planner data. The develop and production subfolders isolate environments. state.json contains the complete state: tasks, purchases, ideas, goals, dates and settings. Manual editing or deletion may disrupt synchronization. Use the app export/import tools. Do not share private data.\n');
+    }
+    let folder = await list(`trashed=false and '${root.id}' in parents and mimeType='application/vnd.google-apps.folder' and name='${env}'`);
+    if (!folder) folder = await createFile({ name: env, parents: [root.id], mimeType: 'application/vnd.google-apps.folder', appProperties: { rhythmEnvironment: env } });
+    let file = await list(`trashed=false and name='state.json' and '${folder.id}' in parents`);
+    if (!file) {
+      const legacy = await list(`trashed=false and name='state.json' and '${root.id}' in parents and ${tag}`);
+      if (legacy) {
+        const content = await (await request(`${API}/${encodeURIComponent(legacy.id)}?alt=media`)).json();
+        if (content.environment !== env || content.format !== 'my-rhythm') throw new Error('Несовместимый старый файл Drive');
+        await request(`${API}/${encodeURIComponent(legacy.id)}?addParents=${folder.id}&removeParents=${root.id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+        file = legacy;
+      }
+    }
     let created = false;
     if (!file) {
       if (!await ready().flush()) throw new Error('Локальные данные не сохранены');
@@ -60,7 +81,7 @@
     return created;
   }
   async function synchronize(first = false) {
-    if (busy || !token) return;
+    if (busy || !token || importPaused) return;
     if (!navigator.onLine) { status('Офлайн — данные сохраняются локально'); return; }
     busy = true;
     const session = generation;
@@ -112,7 +133,7 @@
     try {
       ready();
       if (!window.google?.accounts?.oauth2) { loadGIS().then(() => status('Google готов. Нажмите «Подключить Google Drive» ещё раз.')).catch(error => status(error.message)); return; }
-      generation++; token = ''; fileId = ''; baseline = ''; clearInterval(timer);
+      generation++; importPaused = false; token = ''; fileId = ''; baseline = ''; clearInterval(timer);
       client = google.accounts.oauth2.initTokenClient({ client_id: CLIENT_ID, scope: SCOPE,
         error_callback: error => status(`Авторизация отменена: ${error.type}`),
         callback: result => {

@@ -1,9 +1,10 @@
-const VERSION = '2026-12-13.3';
+const VERSION = '2026-12-13.4';
 const ENV = new URL(self.location.href).searchParams.get('environment');
 if (!['develop', 'production'].includes(ENV)) throw new Error('Invalid deployment environment');
 const PREFIX = `my-rhythm:${self.registration.scope}:${ENV}:`;
 const CACHE = `${PREFIX}${VERSION}`;
 const ASSETS = [
+  './backup.js',
   './privacy.html', './terms.html', './legal.css', './legal.js', './legal-links.js',
   './', './index.html', './manifest.json', './app.js?v=20261213', './storage.js?v=20261213', './pwa.js?v=20261213', './google-drive.js?v=20261213',
   './styles.css?v=20261206', './puppertino.css?v=20261206',
